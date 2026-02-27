@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineAI — AI Video Generation Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@500;600;700&family=Satoshi:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════ */
+:root {
+  --bg:       #050709;
+  --bg1:      #0a0d14;
+  --bg2:      #0f1420;
+  --bg3:      #141b2d;
+  --border:   #1c2538;
+  --borderHi: #2a3550;
+  --p:        #4f46e5;
+  --pLt:      #6d64ff;
+  --pGlow:    rgba(79,70,229,0.35);
+  --cyan:     #06b6d4;
+  --hot:      #f43f5e;
+  --gold:     #f59e0b;
+  --green:    #10b981;
+  --text:     #e2e8f8;
+  --muted:    #5a6a8a;
+  --dim:      #2a3448;
+  --r:        12px;
+  --rLg:      18px;
+}
+
+/* ═══════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Satoshi',system-ui,sans-serif;overflow-x:hidden;font-size:15px;line-height:1.5}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--p);border-radius:2px}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font-family:inherit}
+
+/* ═══════════════════════════════════════════════
+   TYPOGRAPHY
+═══════════════════════════════════════════════ */
+.display{font-family:'Clash Display',sans-serif}
+.grad{background:linear-gradient(135deg,#a78bfa,var(--cyan),var(--hot));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+/* ═══════════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px var(--pGlow)}50%{box-shadow:0 0 50px var(--pGlow),0 0 80px rgba(79,70,229,.2)}}
+@keyframes scanLine{from{background-position:0 -100%}to{background-position:0 200%}}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-20px) scale(1.05)}66%{transform:translate(-20px,15px) scale(.97)}}
+@keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes slideRight{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes progressFill{from{width:0}to{width:var(--w)}}
+@keyframes typewriter{from{width:0}to{width:100%}}
+@keyframes blink{50%{opacity:0}}
+@keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+/* ═══════════════════════════════════════════════
+   UTILITY CLASSES
+═══════════════════════════════════════════════ */
+.fade-up{animation:fadeUp .45s ease forwards}
+.fade-in{animation:fadeIn .3s ease}
+.float-anim{animation:float 4s ease-in-out infinite}
+.spin-anim{animation:spin .8s linear infinite}
+.pulse-anim{animation:pulse 1.4s ease-in-out infinite}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:var(--r);font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .2s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,var(--p),var(--pLt));color:#fff}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px var(--pGlow)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-ghost:hover{border-color:var(--borderHi);color:var(--text);background:var(--bg2)}
+.btn-hot{background:linear-gradient(135deg,var(--hot),#f97316);color:#fff}
+.btn-hot:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(244,63,94,.4)}
+.btn-sm{padding:7px 14px;font-size:13px}
+.btn-lg{padding:14px 28px;font-size:15px}
+.btn-icon{padding:9px;border-radius:9px}
+
+/* Inputs */
+.inp{display:block;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);padding:11px 15px;font-size:14px;outline:none;transition:.2s}
+.inp:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(79,70,229,.15)}
+.inp::placeholder{color:var(--dim)}
+textarea.inp{resize:vertical;min-height:120px}
+select.inp{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a6a8a' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+
+/* Cards */
+.card{background:var(--bg1);border:1px solid var(--border);border-radius:var(--rLg)}
+.card-hover{transition:all .25s;cursor:pointer}
+.card-hover:hover{border-color:rgba(79,70,229,.4);transform:translateY(-3px);box-shadow:0 16px 40px rgba(0,0,0,.5)}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+
+/* Toggle */
+.toggle-wrap{display:flex;align-items:center;justify-content:space-between}
+.toggle{width:40px;height:22px;background:var(--dim);border-radius:11px;position:relative;cursor:pointer;transition:.25s;border:none}
+.toggle.on{background:var(--p)}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:3px;left:3px;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.toggle.on::after{left:21px}
+
+/* Progress */
+.prog-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--p),var(--cyan));border-radius:3px;transition:width .6s ease}
+
+/* Notification */
+.notif{position:fixed;top:20px;right:24px;z-index:9999;padding:14px 20px;border-radius:var(--r);font-size:14px;font-weight:500;animation:slideRight .35s ease;max-width:380px;display:flex;align-items:center;gap:10px}
+.notif-success{background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);color:var(--green)}
+.notif-error{background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:var(--hot)}
+.notif-info{background:rgba(79,70,229,.12);border:1px solid rgba(79,70,229,.35);color:#a78bfa}
+
+/* Overlay */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(10px);z-index:500;display:flex;align-items:center;justify-content:center;animation:fadeIn .25s ease}
+
+/* Section label */
+.section-label{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+
+/* Scrollable */
+.scroll-y{overflow-y:auto;overflow-x:hidden}
+
+/* ═══════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════ */
+#app{display:flex;height:100vh;overflow:hidden;position:relative}
+
+/* BG Orbs */
+.orb{position:fixed;border-radius:50%;filter:blur(100px);opacity:.08;pointer-events:none;z-index:0;animation:orbFloat 12s ease-in-out infinite}
+.orb1{width:600px;height:600px;background:var(--p);top:-200px;left:-200px}
+.orb2{width:450px;height:450px;background:var(--hot);bottom:-150px;right:-100px;animation-delay:-4s}
+.orb3{width:350px;height:350px;background:var(--cyan);top:40%;right:30%;animation-delay:-8s}
+
+/* SIDEBAR */
+#sidebar{width:220px;min-width:220px;background:rgba(10,13,20,.9);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 12px;position:relative;z-index:10;backdrop-filter:blur(20px)}
+.logo{display:flex;align-items:center;gap:10px;padding:0 6px;margin-bottom:28px}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--p),var(--cyan));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.logo-text{font-family:'Clash Display',sans-serif;font-size:18px;font-weight:700;color:var(--text)}
+.nav-section{font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--dim);padding:0 10px;margin:16px 0 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;color:var(--muted);font-size:13.5px;font-weight:500;transition:all .18s;position:relative;white-space:nowrap}
+.nav-item:hover{background:var(--bg2);color:var(--text)}
+.nav-item.active{background:rgba(79,70,229,.15);color:var(--text);font-weight:600}
+.nav-item.active .nav-dot{opacity:1}
+.nav-dot{position:absolute;right:10px;width:5px;height:5px;background:var(--p);border-radius:50%;opacity:0;transition:.2s}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+
+.usage-box{margin-top:auto;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+.usage-title{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.plan-badge{padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase}
+
+.user-area{display:flex;align-items:center;gap:10px;padding:10px 8px;margin-top:10px;border-top:1px solid var(--border);cursor:pointer;border-radius:8px;transition:.2s}
+.user-area:hover{background:var(--bg2)}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--hot),var(--p));display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+
+/* TOPBAR */
+#topbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid var(--border);background:rgba(5,7,9,.85);backdrop-filter:blur(16px);flex-shrink:0;position:relative;z-index:5}
+.page-title{font-family:'Clash Display',sans-serif;font-size:19px;font-weight:600;color:var(--text)}
+
+/* MAIN */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;z-index:1}
+#content{flex:1;overflow-y:auto;padding:28px 30px}
+
+/* ═══════════════════════════════════════════════
+   AUTH SCREEN
+═══════════════════════════════════════════════ */
+#auth-screen{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;animation:fadeIn .4s ease}
+.auth-card{width:100%;max-width:420px;padding:0 20px}
+.auth-logo{text-align:center;margin-bottom:32px}
+.auth-logo-icon{width:56px;height:56px;background:linear-gradient(135deg,var(--p),var(--cyan));border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 14px}
+.auth-tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:22px;border:1px solid var(--border)}
+.auth-tab{flex:1;padding:8px;border-radius:8px;text-align:center;font-size:14px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:.2s}
+.auth-tab.active{background:var(--bg2);color:var(--text);border:1px solid var(--border)}
+.form-group{margin-bottom:16px}
+.form-label{font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:7px}
+.auth-footer{margin-top:14px;text-align:center;font-size:13px;color:var(--muted)}
+.auth-link{color:#a78bfa;cursor:pointer}
+.auth-link:hover{text-decoration:underline}
+
+/* ═══════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════ */
+.hero-card{background:linear-gradient(135deg,rgba(79,70,229,.1),rgba(6,182,212,.05));border:1px solid rgba(79,70,229,.2);border-radius:var(--rLg);padding:30px 34px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative}
+.hero-card::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(79,70,229,.03));pointer-events:none}
+.hero-chip{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.hero-chip::before{content:'';width:6px;height:6px;background:var(--cyan);border-radius:50%;display:inline-block;animation:pulse 2s infinite}
+.hero-emoji{font-size:80px;opacity:.75;line-height:1;user-select:none}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat-card{padding:20px;transition:all .25s}
+.stat-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:18px}
+.stat-value{font-family:'Clash Display',sans-serif;font-size:28px;font-weight:600;margin-bottom:4px}
+.stat-label{font-size:12px;color:var(--muted)}
+
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.section-title{font-family:'Clash Display',sans-serif;font-size:17px;font-weight:600}
+
+.video-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.video-card{border-radius:14px;overflow:hidden;background:var(--bg1);border:1px solid var(--border);transition:all .25s}
+.video-card:hover{border-color:rgba(79,70,229,.35);transform:translateY(-3px);box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.video-thumb{height:120px;display:flex;align-items:center;justify-content:center;font-size:52px;position:relative;overflow:hidden}
+.video-thumb::after{content:'▶';position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:.2s;font-size:24px;color:#fff;display:none}
+.video-card:hover .video-thumb{filter:brightness(1.1)}
+.video-info{padding:12px 13px}
+.video-title{font-size:13px;font-weight:600;margin-bottom:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.video-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.status-dot{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600}
+
+.template-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.template-card{padding:16px;display:flex;gap:13px;align-items:center;cursor:pointer}
+.template-emoji{font-size:28px;flex-shrink:0}
+
+/* ═══════════════════════════════════════════════
+   CREATE PAGE
+═══════════════════════════════════════════════ */
+.create-layout{display:grid;grid-template-columns:1fr 310px;gap:22px}
+.mode-tabs{display:flex;gap:5px;background:var(--bg1);padding:5px;border-radius:12px;border:1px solid var(--border);width:fit-content;margin-bottom:20px}
+.mode-tab{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:9px;border:1px solid transparent;font-size:13px;font-weight:500;cursor:pointer;background:transparent;color:var(--muted);transition:.18s}
+.mode-tab.active{background:rgba(79,70,229,.15);border-color:rgba(79,70,229,.4);color:var(--text)}
+.mode-tab:hover:not(.active){background:var(--bg2);color:var(--text)}
+.mode-icon{font-size:14px}
+
+.style-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:14px}
+.style-card{border:1px solid var(--border);border-radius:11px;padding:10px 6px;text-align:center;cursor:pointer;transition:.2s;background:var(--bg)}
+.style-card.active{border-color:var(--p);background:rgba(79,70,229,.1)}
+.style-card:hover:not(.active){border-color:var(--borderHi)}
+.style-emoji{font-size:22px;margin-bottom:5px}
+.style-label{font-size:10px;font-weight:600;color:var(--muted)}
+.style-card.active .style-label{color:var(--pLt)}
+
+.settings-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin-bottom:22px}
+
+.voice-list{display:flex;flex-direction:column;gap:7px}
+.voice-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);cursor:pointer;transition:.2s;background:var(--bg)}
+.voice-item.active{border-color:var(--p);background:rgba(79,70,229,.08)}
+.voice-item:hover:not(.active){border-color:var(--borderHi)}
+.voice-flag{font-size:16px}
+.voice-info{flex:1}
+.voice-name{font-size:12px;font-weight:600;color:var(--text)}
+.voice-sub{font-size:11px;color:var(--muted)}
+
+/* Generation Screen */
+#gen-screen{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:40px 20px}
+.gen-ring-outer{width:90px;height:90px;border:3px solid var(--border);border-top-color:var(--p);border-right-color:var(--cyan);border-radius:50%;animation:spin .9s linear infinite;margin-bottom:28px;position:relative}
+.gen-ring-inner{position:absolute;inset:10px;border:2px solid var(--border);border-bottom-color:var(--hot);border-radius:50%;animation:spin .6s linear infinite reverse}
+.gen-emoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px}
+.gen-steps{width:100%;max-width:460px;margin-top:28px}
+.step-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;border:1px solid transparent;margin-bottom:6px;transition:.35s}
+.step-row.done{background:rgba(6,182,212,.05);border-color:rgba(6,182,212,.2)}
+.step-row.active{background:rgba(79,70,229,.07);border-color:rgba(79,70,229,.25);animation:glow 2.5s ease-in-out infinite}
+.step-row.wait{opacity:.3}
+.step-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.step-done-icon{color:var(--cyan);font-size:13px}
+.step-text{font-size:13px}
+
+/* Done Screen */
+#done-screen{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:40px 20px;text-align:center}
+.confetti{font-size:80px;margin-bottom:20px;animation:float 3s ease-in-out infinite}
+
+/* ═══════════════════════════════════════════════
+   VIDEOS PAGE
+═══════════════════════════════════════════════ */
+.video-actions{display:flex;gap:8px;margin-top:10px}
+.video-actions button{flex:1;padding:7px 4px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;border:none;transition:.2s}
+.btn-play-sm{background:rgba(79,70,229,.15);color:var(--pLt)}
+.btn-play-sm:hover{background:rgba(79,70,229,.25)}
+.btn-del-sm{background:rgba(244,63,94,.1);color:var(--hot);border:1px solid rgba(244,63,94,.2)!important}
+.btn-del-sm:hover{background:rgba(244,63,94,.2)}
+
+/* ═══════════════════════════════════════════════
+   YOUTUBE PAGE
+═══════════════════════════════════════════════ */
+.yt-header{background:linear-gradient(135deg,rgba(244,63,94,.08),rgba(244,63,94,.03));border:1px solid rgba(244,63,94,.18);border-radius:var(--rLg);padding:24px 28px;margin-bottom:22px;display:flex;gap:18px;align-items:center}
+.yt-result-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.result-card{padding:20px}
+.result-label{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px}
+.tag-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tag{background:rgba(245,158,11,.12);color:var(--gold);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.scene-outline{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:16px}
+.scene-box{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:10px}
+.scene-num{font-size:10px;font-weight:700;color:var(--p);margin-bottom:5px}
+
+/* ═══════════════════════════════════════════════
+   PRICING PAGE
+═══════════════════════════════════════════════ */
+.pricing-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.pricing-card{padding:26px;display:flex;flex-direction:column;position:relative;overflow:hidden;transition:all .3s}
+.pricing-card.popular{border-color:rgba(6,182,212,.3)!important;box-shadow:0 0 40px rgba(6,182,212,.08)}
+.popular-tag{position:absolute;top:0;right:0;background:linear-gradient(135deg,var(--cyan),var(--p));font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:4px 14px;border-radius:0 var(--rLg) 0 10px;color:#000}
+.plan-icon{font-size:32px;margin-bottom:12px}
+.plan-name{font-family:'Clash Display',sans-serif;font-size:19px;font-weight:600;margin-bottom:5px}
+.plan-price{margin-bottom:20px}
+.plan-price .amount{font-family:'Clash Display',sans-serif;font-size:28px;font-weight:700}
+.plan-price .period{font-size:13px;color:var(--muted)}
+.plan-features{flex:1;list-style:none}
+.plan-features li{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.check-icon{color:inherit;font-size:14px;margin-top:1px;flex-shrink:0}
+
+/* ═══════════════════════════════════════════════
+   AI CHAT PANEL
+═══════════════════════════════════════════════ */
+#chat-panel{position:fixed;right:0;top:0;bottom:0;width:380px;background:rgba(10,13,20,.97);border-left:1px solid var(--border);z-index:50;display:flex;flex-direction:column;backdrop-filter:blur(20px);animation:slideRight .35s ease;box-shadow:-20px 0 60px rgba(0,0,0,.6)}
+.chat-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(79,70,229,.06)}
+.chat-bot-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--p),var(--cyan));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.chat-msg{display:flex;gap:9px;max-width:92%}
+.chat-msg.user{flex-direction:row-reverse;align-self:flex-end;max-width:82%}
+.chat-bubble{padding:10px 14px;border-radius:15px;font-size:13.5px;line-height:1.6;white-space:pre-wrap}
+.chat-bubble.ai{background:var(--bg2);border:1px solid var(--border);border-radius:4px 15px 15px 15px;color:var(--text)}
+.chat-bubble.user{background:var(--p);color:#fff;border-radius:15px 4px 15px 15px}
+.typing-dots{display:flex;gap:4px;padding:14px}
+.dot{width:7px;height:7px;background:var(--p);border-radius:50%;animation:pulse 1.2s ease infinite}
+.dot:nth-child(2){animation-delay:.2s}
+.dot:nth-child(3){animation-delay:.4s}
+.chat-input-row{padding:14px;border-top:1px solid var(--border);display:flex;gap:8px}
+.chat-inp{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px 14px;font-size:14px;outline:none;transition:.2s}
+.chat-inp:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.chat-inp::placeholder{color:var(--dim)}
+
+/* ═══════════════════════════════════════════════
+   UPGRADE MODAL
+═══════════════════════════════════════════════ */
+.modal-box{background:var(--bg1);border:1px solid rgba(79,70,229,.25);border-radius:22px;padding:38px;max-width:480px;width:90%;text-align:center;animation:modalIn .3s ease;box-shadow:0 0 80px rgba(79,70,229,.15)}
+.modal-plan-opts{display:flex;gap:9px;margin:22px 0;justify-content:center}
+.modal-plan-opt{flex:1;padding:14px 10px;border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:.2s;background:var(--bg)}
+.modal-plan-opt.active{border-color:var(--p);background:rgba(79,70,229,.1)}
+.modal-plan-opt .opt-name{font-size:14px;font-weight:700;margin-bottom:3px}
+.modal-plan-opt .opt-price{font-size:12px;color:var(--muted)}
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media(max-width:900px){
+  #sidebar{display:none}
+  .create-layout{grid-template-columns:1fr}
+  .stats-grid,.video-grid,.pricing-grid{grid-template-columns:repeat(2,1fr)}
+  .yt-result-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  #content{padding:18px 16px}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .video-grid{grid-template-columns:repeat(2,1fr)}
+  .pricing-grid{grid-template-columns:1fr}
+  .mode-tabs{flex-wrap:wrap}
+  .style-grid{grid-template-columns:repeat(3,1fr)}
+}
+
+/* Key input highlight */
+#api-key-row{background:rgba(79,70,229,.05);border:1px solid rgba(79,70,229,.2);border-radius:var(--r);padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;gap:12px}
+#api-key-row label{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+#api-key-inp{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 12px;font-size:13px;outline:none;font-family:monospace;transition:.2s}
+#api-key-inp:focus{border-color:var(--p)}
+
+/* Empty state */
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-emoji{font-size:52px;margin-bottom:16px;opacity:.6}
+</style>
+</head>
+<body>
+
+<!-- BG Orbs -->
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<!-- ═══════════════════════════════════
+     AUTH SCREEN
+═══════════════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🎬</div>
+      <div class="display" style="font-size:28px;font-weight:700;color:var(--text)">CineAI</div>
+      <div style="color:var(--muted);font-size:14px;margin-top:4px">AI Video Generation Platform</div>
+    </div>
+    <div class="card" style="padding:28px">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Sign Up</button>
+      </div>
+      <div id="auth-form">
+        <div class="form-group" id="name-group" style="display:none">
+          <label class="form-label">Full Name</label>
+          <input type="text" class="inp" id="inp-name" placeholder="Your name"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="inp" id="inp-email" placeholder="you@example.com"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" class="inp" id="inp-pass" placeholder="Min 8 characters" onkeydown="if(event.key==='Enter')doAuth()"/>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:13px;font-size:15px;justify-content:center" id="auth-btn" onclick="doAuth()">
+        Sign In
+      </button>
+      <div class="auth-footer">
+        <span id="auth-toggle-text">Don't have an account?</span>
+        <span class="auth-link" onclick="switchAuthTab(authMode==='login'?'register':'login')"> <span id="auth-toggle-link">Sign up free</span></span>
+      </div>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--dim);margin-top:16px">Free plan: 30 min/month · No credit card required</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     MAIN APP
+═══════════════════════════════════ -->
+<div id="app" style="display:none">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="logo">
+      <div class="logo-icon">🎬</div>
+      <div class="logo-text">CineAI</div>
+    </div>
+
+    <div class="nav-section">Menu</div>
+    <div class="nav-item active" id="nav-home"    onclick="navTo('home')"   ><span class="nav-icon">📊</span> Dashboard <div class="nav-dot"></div></div>
+    <div class="nav-item"        id="nav-create"  onclick="navTo('create')" ><span class="nav-icon">✨</span> Create Video <div class="nav-dot"></div></div>
+    <div class="nav-item"        id="nav-videos"  onclick="navTo('videos')" ><span class="nav-icon">🎞</span> My Videos <div class="nav-dot"></div></div>
+    <div class="nav-item"        id="nav-youtube" onclick="navTo('youtube')"><span class="nav-icon">📺</span> YouTube Mode <div class="nav-dot"></div></div>
+    <div class="nav-item"        id="nav-pricing" onclick="navTo('pricing')"><span class="nav-icon">💎</span> Pricing <div class="nav-dot"></div></div>
+
+    <div class="usage-box">
+      <div class="usage-title">
+        Monthly Usage
+        <span class="plan-badge" id="plan-badge-sidebar" style="background:rgba(90,106,138,.2);color:var(--muted)">free</span>
+      </div>
+      <div class="prog-track" style="margin-bottom:8px">
+        <div class="prog-fill" id="usage-bar" style="width:0%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px">
+        <span id="usage-used" style="color:var(--cyan);font-weight:700">0 min used</span>
+        <span id="usage-total" style="color:var(--muted)">30 min</span>
+      </div>
+      <button class="btn btn-hot" style="width:100%;margin-top:12px;padding:8px;font-size:12px;justify-content:center" onclick="openUpgrade()" id="upgrade-btn-side">
+        👑 Upgrade Plan
+      </button>
+    </div>
+
+    <div class="user-area" onclick="logout()">
+      <div class="avatar">👤</div>
+      <div style="flex:1;overflow:hidden">
+        <div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="user-name-side">User</div>
+        <div style="font-size:10px;color:var(--dim)">Click to sign out</div>
+      </div>
+      <span style="font-size:14px;color:var(--dim)">→</span>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div id="main">
+    <div id="topbar">
+      <div class="page-title" id="page-title">Dashboard</div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <button class="btn btn-ghost btn-sm" onclick="openChat()" style="gap:6px">
+          🤖 AI Assistant
+        </button>
+      </div>
+    </div>
+    <div id="content" class="scroll-y"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     GENERATION OVERLAY
+═══════════════════════════════════ -->
+<div id="gen-screen" style="display:none">
+  <div style="position:relative;margin-bottom:24px">
+    <div class="gen-ring-outer">
+      <div class="gen-ring-inner"></div>
+      <div class="gen-emoji">🎬</div>
+    </div>
+  </div>
+  <div class="display" style="font-size:22px;font-weight:700;margin-bottom:8px">Generating Your Video…</div>
+  <div id="gen-step-text" style="color:var(--muted);font-size:14px;margin-bottom:24px">Initializing…</div>
+  <div style="width:420px;max-width:90vw;margin-bottom:10px">
+    <div class="prog-track" style="height:7px;border-radius:4px">
+      <div class="prog-fill" id="gen-prog-bar" style="width:0%;border-radius:4px;transition:width .7s ease"></div>
+    </div>
+  </div>
+  <div id="gen-prog-text" style="color:var(--cyan);font-weight:700;font-size:15px;margin-bottom:28px">0%</div>
+  <div class="gen-steps" id="gen-steps-list"></div>
+  <button class="btn btn-ghost" style="margin-top:20px" onclick="cancelGeneration()">Cancel</button>
+</div>
+
+<!-- Done Screen -->
+<div id="done-screen" style="display:none">
+  <div class="confetti">🎉</div>
+  <div class="display" style="font-size:26px;font-weight:700;margin-bottom:10px">Video Ready!</div>
+  <div style="color:var(--muted);font-size:15px;max-width:400px;margin:0 auto 28px;line-height:1.7">
+    Your AI-generated video has been created successfully. Check it in My Videos.
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+    <button class="btn btn-primary btn-lg" onclick="navTo('videos');hideDone()">📂 My Videos</button>
+    <button class="btn btn-ghost btn-lg" onclick="navTo('create');hideDone()">✨ Create Another</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     AI CHAT PANEL
+═══════════════════════════════════ -->
+<div id="chat-panel" style="display:none">
+  <div class="chat-header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="chat-bot-icon">🤖</div>
+      <div>
+        <div style="font-weight:700;font-size:14px">CineAI Assistant</div>
+        <div style="font-size:11px;color:var(--green);display:flex;align-items:center;gap:4px">
+          <div style="width:6px;height:6px;background:var(--green);border-radius:50%"></div> Online
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-icon btn-sm" onclick="closeChat()">✕</button>
+  </div>
+  <div class="chat-msgs" id="chat-msgs"></div>
+  <div class="chat-input-row">
+    <input type="text" class="chat-inp" id="chat-inp" placeholder="Ask about your video idea…" onkeydown="if(event.key==='Enter')sendChat()"/>
+    <button class="btn btn-primary btn-icon" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     UPGRADE MODAL
+═══════════════════════════════════ -->
+<div class="overlay" id="upgrade-modal" style="display:none" onclick="if(event.target===this)closeUpgrade()">
+  <div class="modal-box">
+    <div style="font-size:52px;margin-bottom:14px">🚀</div>
+    <div class="display" style="font-size:24px;font-weight:700;margin-bottom:8px">Unlock Full Power</div>
+    <div style="color:var(--muted);font-size:14px;line-height:1.7;max-width:360px;margin:0 auto 4px">
+      Upgrade to remove watermarks, get 4K quality, and generate unlimited videos.
+    </div>
+    <div class="modal-plan-opts">
+      <div class="modal-plan-opt active" id="upg-starter" onclick="selectUpgradePlan('starter')">
+        <div class="opt-name" style="color:var(--green)">Starter</div>
+        <div class="opt-price">₹499/mo</div>
+      </div>
+      <div class="modal-plan-opt" id="upg-pro" onclick="selectUpgradePlan('pro')">
+        <div class="opt-name" style="color:var(--cyan)">Pro</div>
+        <div class="opt-price">₹1,499/mo</div>
+      </div>
+      <div class="modal-plan-opt" id="upg-creator" onclick="selectUpgradePlan('creator')">
+        <div class="opt-name" style="color:var(--gold)">Creator</div>
+        <div class="opt-price">₹2,999/mo</div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-lg" style="width:100%;justify-content:center;margin-bottom:10px" onclick="processPayment()">
+      💳 Pay & Upgrade
+    </button>
+    <button class="btn btn-ghost" style="width:100%;justify-content:center" onclick="closeUpgrade()">Maybe Later</button>
+    <div style="margin-top:14px;font-size:11px;color:var(--dim)">Secure payment via Razorpay · Cancel anytime</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     NOTIFICATION CONTAINER
+═══════════════════════════════════ -->
+<div id="notif-container"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  GLOBAL STATE
+// ═══════════════════════════════════════════════════════
+let state = {
+  user: null,
+  token: localStorage.getItem('cai_token') || '',
+  apiKey: localStorage.getItem('cai_apikey') || '',
+  currentPage: 'home',
+  authMode: 'login',
+  videos: [],
+  genVideoId: null,
+  genPolling: null,
+  selectedUpgradePlan: 'starter',
+  chatHistory: [],
+
+  // Usage
+  minutesUsed: 0,
+  minutesLimit: 30,
+  plan: 'free',
+
+  // Create form
+  createForm: {
+    mode: 'text_to_video',
+    prompt: '',
+    style: 'cinematic',
+    quality: '720p',
+    voice: 'priya',
+    music: 'Epic Orchestral',
+    duration: 30,
+    camera: 'Auto',
+    subtitles: true,
+    ytMeta: false,
+  }
+};
+
+const BASE = 'http://localhost:8000/api/v1';
+let authMode = 'login';
+
+// ═══════════════════════════════════════════════════════
+//  API HELPER
+// ═══════════════════════════════════════════════════════
+async function api(method, path, body=null, tokenOverride=null) {
+  const tok = tokenOverride !== null ? tokenOverride : state.token;
+  const headers = { 'Content-Type': 'application/json' };
+  if (tok) headers['Authorization'] = `Bearer ${tok}`;
+  const res = await fetch(BASE + path, {
+    method, headers,
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data?.detail?.message || (typeof data?.detail==='string' ? data.detail : 'Request failed');
+    const err = new Error(msg);
+    err.code = data?.detail?.code;
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+async function claudeAPI(systemPrompt, userMessage, maxTokens=800) {
+  if (!state.apiKey) throw new Error('No API key');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': state.apiKey, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userMessage }]
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || 'Claude API error');
+  return data.content?.[0]?.text || '';
+}
+
+async function claudeAPIConv(systemPrompt, messages, maxTokens=600) {
+  if (!state.apiKey) throw new Error('No API key - set your Anthropic key in the field below');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': state.apiKey, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: maxTokens, system: systemPrompt, messages })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || 'Claude API error');
+  return data.content?.[0]?.text || '';
+}
+
+// ═══════════════════════════════════════════════════════
+//  NOTIFICATIONS
+// ═══════════════════════════════════════════════════════
+function notify(msg, type='info', dur=4200) {
+  const c = document.getElementById('notif-container');
+  const icons = { success:'✓', error:'✕', info:'ℹ' };
+  const el = document.createElement('div');
+  el.className = `notif notif-${type}`;
+  el.innerHTML = `<span style="font-size:16px;flex-shrink:0">${icons[type]}</span><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(110%)'; el.style.transition='.4s'; setTimeout(()=>el.remove(),400); }, dur);
+}
+
+// ═══════════════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════════════
+function switchAuthTab(mode) {
+  authMode = mode;
+  document.getElementById('tab-login').classList.toggle('active', mode==='login');
+  document.getElementById('tab-register').classList.toggle('active', mode==='register');
+  document.getElementById('name-group').style.display = mode==='register' ? 'block' : 'none';
+  document.getElementById('auth-btn').textContent = mode==='login' ? 'Sign In' : 'Create Account';
+  document.getElementById('auth-toggle-text').textContent = mode==='login' ? "Don't have an account?" : 'Already have an account?';
+  document.getElementById('auth-toggle-link').textContent = mode==='login' ? 'Sign up free' : 'Sign in';
+}
+
+async function doAuth() {
+  const email = document.getElementById('inp-email').value.trim();
+  const pass  = document.getElementById('inp-pass').value;
+  const name  = document.getElementById('inp-name').value.trim();
+  if (!email || !pass) { notify('Please fill in all fields', 'error'); return; }
+
+  const btn = document.getElementById('auth-btn');
+  btn.disabled = true; btn.textContent = '…';
+
+  try {
+    let res;
+    if (authMode === 'login') {
+      res = await api('POST', '/auth/login', { email, password: pass });
+    } else {
+      if (!name) { notify('Enter your name', 'error'); btn.disabled=false; btn.textContent='Create Account'; return; }
+      res = await api('POST', '/auth/register', { email, password: pass, full_name: name });
+    }
+    state.token = res.access_token;
+    localStorage.setItem('cai_token', state.token);
+    await loadMe();
+    enterApp();
+  } catch(e) {
+    // Demo mode: bypass real auth for portfolio display
+    if (e.message.includes('fetch') || e.message.includes('network') || e.message.includes('Failed')) {
+      demoLogin(email, name || email.split('@')[0]);
+    } else {
+      notify(e.message, 'error');
+      btn.disabled = false;
+      btn.textContent = authMode==='login' ? 'Sign In' : 'Create Account';
+    }
+  }
+}
+
+function demoLogin(email, name) {
+  // Demo/offline mode
+  state.user = { email, full_name: name || email.split('@')[0], plan: 'free', minutes_used_this_month: 12, minutes_limit: 30 };
+  state.plan = 'free'; state.minutesUsed = 12; state.minutesLimit = 30;
+  notify('✓ Signed in (demo mode — backend not connected)', 'success');
+  enterApp();
+}
+
+async function loadMe() {
+  try {
+    state.user = await api('GET', '/users/me');
+    state.plan = state.user.plan;
+    state.minutesUsed = state.user.minutes_used_this_month || 0;
+    state.minutesLimit = state.user.minutes_limit || 30;
+  } catch(e) { if (e.status===401) { state.token=''; localStorage.removeItem('cai_token'); } throw e; }
+}
+
+function logout() {
+  state.token = ''; state.user = null;
+  localStorage.removeItem('cai_token');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('inp-pass').value = '';
+}
+
+function enterApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  updateSidebar();
+  renderPage('home');
+}
+
+// Try auto-login on load
+window.addEventListener('DOMContentLoaded', async () => {
+  if (state.token) {
+    try { await loadMe(); enterApp(); } catch { /* show auth */ }
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+//  SIDEBAR / NAV
+// ═══════════════════════════════════════════════════════
+function updateSidebar() {
+  if (!state.user) return;
+  document.getElementById('user-name-side').textContent = state.user.full_name || state.user.email;
+  const pct = state.minutesLimit > 0 ? Math.min(100, (state.minutesUsed / state.minutesLimit) * 100) : 0;
+  document.getElementById('usage-bar').style.width = pct + '%';
+  document.getElementById('usage-used').textContent = Math.round(state.minutesUsed) + ' min used';
+  document.getElementById('usage-total').textContent = state.minutesLimit > 0 ? state.minutesLimit + ' min' : '∞';
+  const pb = document.getElementById('plan-badge-sidebar');
+  pb.textContent = state.plan;
+  const planColors = { free:'rgba(90,106,138,.2)', starter:'rgba(16,185,129,.15)', pro:'rgba(6,182,212,.15)', creator:'rgba(245,158,11,.15)' };
+  const planTextColors = { free:'var(--muted)', starter:'var(--green)', pro:'var(--cyan)', creator:'var(--gold)' };
+  pb.style.background = planColors[state.plan] || planColors.free;
+  pb.style.color = planTextColors[state.plan] || planTextColors.free;
+  if (state.plan !== 'free') document.getElementById('upgrade-btn-side').style.display = 'none';
+}
+
+function navTo(page) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById('nav-'+page);
+  if (el) el.classList.add('active');
+  const titles = { home:'Dashboard', create:'Create Video', videos:'My Videos', youtube:'YouTube Mode', pricing:'Plans & Pricing' };
+  document.getElementById('page-title').textContent = titles[page] || page;
+  renderPage(page);
+  state.currentPage = page;
+}
+
+// ═══════════════════════════════════════════════════════
+//  PAGE RENDERER
+// ═══════════════════════════════════════════════════════
+function renderPage(page) {
+  const c = document.getElementById('content');
+  c.innerHTML = '';
+  const pages = { home: renderHome, create: renderCreate, videos: renderVideos, youtube: renderYoutube, pricing: renderPricing };
+  if (pages[page]) pages[page](c);
+}
+
+// ═══════════════════════════════════════════════════════
+//  HOME / DASHBOARD
+// ═══════════════════════════════════════════════════════
+function renderHome(c) {
+  const rem = state.minutesLimit > 0 ? Math.max(0, state.minutesLimit - state.minutesUsed) : '∞';
+  const planLabel = state.plan.charAt(0).toUpperCase() + state.plan.slice(1);
+
+  c.innerHTML = `
+  <div class="fade-up">
+    <!-- Hero -->
+    <div class="hero-card" style="margin-bottom:24px">
+      <div>
+        <div class="hero-chip">✦ AI-Powered Platform</div>
+        <div class="display" style="font-size:28px;font-weight:700;line-height:1.2;margin-bottom:10px">
+          Turn Ideas Into<br><span class="grad">Cinematic Videos</span>
+        </div>
+        <div style="color:var(--muted);font-size:14px;max-width:360px;margin-bottom:22px;line-height:1.7">
+          Text, image, or script → stunning AI video with voice & music. Powered by advanced AI.
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="navTo('create')">✨ Create Video</button>
+          <button class="btn btn-ghost" onclick="navTo('youtube')">📺 YouTube Mode</button>
+        </div>
+      </div>
+      <div class="float-anim hero-emoji" style="font-size:76px">🎬</div>
+    </div>
+
+    <!-- API Key row -->
+    <div id="api-key-row">
+      <label>🔑 Anthropic API Key (for AI features):</label>
+      <input type="password" id="api-key-inp" placeholder="sk-ant-…" value="${state.apiKey}" oninput="saveApiKey(this.value)"/>
+      <span style="font-size:11px;color:var(--muted)">Stored locally · Never sent anywhere except Anthropic</span>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid" style="margin-bottom:24px">
+      ${[
+        { label:'Videos Created', value: state.videos.length || '0', icon:'🎞', color:'var(--p)' },
+        { label:'Minutes Used',   value: Math.round(state.minutesUsed)+'m', icon:'⏱', color:'var(--cyan)' },
+        { label:'Remaining',      value: typeof rem==='number' ? Math.round(rem)+'m' : rem, icon:'⚡', color:'var(--gold)' },
+        { label:'Current Plan',   value: planLabel, icon:'👑', color:'var(--hot)' },
+      ].map(s => `
+        <div class="card stat-card card-hover" onmouseover="this.style.borderColor='${s.color}44'" onmouseout="this.style.borderColor='var(--border)'">
+          <div class="stat-icon" style="background:${s.color}18">${s.icon}</div>
+          <div class="stat-value">${s.value}</div>
+          <div class="stat-label">${s.label}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- Recent Videos -->
+    <div style="margin-bottom:28px">
+      <div class="section-header">
+        <div class="section-title">Recent Videos</div>
+        <button class="btn btn-ghost btn-sm" onclick="navTo('videos')">View All →</button>
+      </div>
+      <div id="recent-videos-grid">
+        <div style="text-align:center;padding:40px;color:var(--muted)">
+          <div style="font-size:40px;margin-bottom:10px">⏳</div>Loading…
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Templates -->
+    <div>
+      <div class="section-header"><div class="section-title">Quick Start Templates</div></div>
+      <div class="template-grid">
+        ${[
+          { e:'👶', t:'Kids Story',      d:'Animated children\'s stories', s:'pixar'     },
+          { e:'🎵', t:'Nursery Rhyme',   d:'Colorful rhyme videos',        s:'cartoon'   },
+          { e:'🚀', t:'Space Adventure', d:'Epic sci-fi narratives',        s:'cinematic' },
+          { e:'🦁', t:'Animal Story',    d:'Wildlife tales for kids',       s:'pixar'     },
+          { e:'🌊', t:'Ocean Journey',   d:'Underwater exploration',        s:'anime'     },
+          { e:'📱', t:'YouTube Short',   d:'Viral 60s content',             s:'cinematic' },
+        ].map(t => `
+          <div class="card template-card card-hover" onclick="useTemplate('${t.t}','${t.s}')">
+            <div class="template-emoji">${t.e}</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:3px">${t.t}</div>
+              <div style="font-size:11px;color:var(--muted)">${t.d}</div>
+              <div class="badge" style="background:rgba(79,70,229,.12);color:var(--pLt);margin-top:6px">${t.s}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  </div>`;
+
+  loadRecentVideos();
+}
+
+function saveApiKey(val) {
+  state.apiKey = val.trim();
+  localStorage.setItem('cai_apikey', state.apiKey);
+}
+
+async function loadRecentVideos() {
+  try {
+    const data = await api('GET', '/videos/?per_page=4');
+    state.videos = data.videos || [];
+    renderVideoGrid(document.getElementById('recent-videos-grid'), state.videos, true);
+  } catch {
+    // Demo videos
+    state.videos = [
+      { id:'demo1', title:'Brave Lion Story',    style:'pixar',     status:'completed', duration_seconds:90,  created_at:new Date().toISOString() },
+      { id:'demo2', title:'ABC Kids Learning',   style:'cartoon',   status:'completed', duration_seconds:120, created_at:new Date().toISOString() },
+      { id:'demo3', title:'Space Adventure',     style:'cinematic', status:'completed', duration_seconds:60,  created_at:new Date().toISOString() },
+      { id:'demo4', title:'Underwater Kingdom',  style:'anime',     status:'completed', duration_seconds:45,  created_at:new Date().toISOString() },
+    ];
+    renderVideoGrid(document.getElementById('recent-videos-grid'), state.videos, true);
+  }
+}
+
+function useTemplate(title, style) {
+  state.createForm.prompt = `Create a ${title} video`;
+  state.createForm.style = style;
+  navTo('create');
+}
+
+// ═══════════════════════════════════════════════════════
+//  CREATE PAGE
+// ═══════════════════════════════════════════════════════
+function renderCreate(c) {
+  const f = state.createForm;
+  const modes = [
+    { id:'text_to_video',   icon:'✍️', label:'Text → Video'   },
+    { id:'image_to_video',  icon:'🖼', label:'Image → Video'  },
+    { id:'script_to_video', icon:'📄', label:'Script → Video' },
+    { id:'one_click',       icon:'⚡', label:'One Click'       },
+  ];
+  const styles = [
+    { id:'cinematic', e:'🎬', l:'Cinematic' },{ id:'pixar', e:'🎨', l:'Pixar 3D' },
+    { id:'anime', e:'⛩️', l:'Anime' },     { id:'cartoon', e:'🎭', l:'Cartoon' },
+    { id:'realistic', e:'📷', l:'Realistic' },{ id:'fantasy', e:'✨', l:'Fantasy' },
+  ];
+  const voices = [
+    { id:'priya', flag:'🇮🇳', name:'Priya',  sub:'Hindi · Warm'    },
+    { id:'arjun', flag:'🇮🇳', name:'Arjun',  sub:'Hindi · Bold'    },
+    { id:'emma',  flag:'🇺🇸', name:'Emma',   sub:'English · Clear' },
+    { id:'kids',  flag:'🌍', name:'Kids',   sub:'Hindi/EN · Fun'  },
+  ];
+
+  const isFreePlan = state.plan === 'free';
+
+  c.innerHTML = `
+  <div class="create-layout fade-up">
+    <!-- LEFT -->
+    <div>
+      <!-- Mode Tabs -->
+      <div class="mode-tabs">
+        ${modes.map(m => `
+          <button class="mode-tab ${f.mode===m.id?'active':''}" onclick="setMode('${m.id}')">
+            <span class="mode-icon">${m.icon}</span> ${m.label}
+          </button>
+        `).join('')}
+      </div>
+
+      <!-- Prompt -->
+      <div class="card" style="padding:20px;margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:13px">
+          <div style="font-size:13px;font-weight:600">${f.mode==='one_click'?'🚀 Topic':'✍️ Prompt'}</div>
+          <button class="btn btn-ghost btn-sm" onclick="enhancePrompt()" style="gap:5px;font-size:12px">✨ Enhance</button>
+        </div>
+        <textarea class="inp" id="prompt-inp" rows="6" placeholder="${getPlaceholder(f.mode)}">${f.prompt}</textarea>
+        ${f.mode==='one_click' ? `
+          <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:10px">
+            ${['Brave lion story','ABC for kids','Space adventure','Ocean world','Magic forest'].map(t =>
+              `<button onclick="document.getElementById('prompt-inp').value='${t}';state.createForm.prompt='${t}'" style="padding:3px 12px;background:var(--bg);border:1px solid var(--border);border-radius:20px;font-size:11px;color:var(--muted);cursor:pointer;transition:.2s;font-family:inherit" onmouseover="this.style.borderColor='var(--p)'" onmouseout="this.style.borderColor='var(--border)'">💡 ${t}</button>`
+            ).join('')}
+          </div>
+        ` : ''}
+        ${f.mode==='image_to_video' ? `
+          <div style="margin-top:13px;border:2px dashed var(--border);border-radius:10px;padding:22px;text-align:center;cursor:pointer;transition:.2s" onmouseover="this.style.borderColor='var(--p)'" onmouseout="this.style.borderColor='var(--border)'">
+            <div style="font-size:30px;margin-bottom:7px">🖼️</div>
+            <div style="color:var(--muted);font-size:13px">Drag & drop image or <span style="color:var(--pLt)">browse</span></div>
+            <div style="color:var(--dim);font-size:11px;margin-top:3px">PNG, JPG, WebP · max 10MB</div>
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Style -->
+      <div class="card" style="padding:18px;margin-bottom:16px">
+        <div style="font-size:13px;font-weight:600">🎨 Visual Style</div>
+        <div class="style-grid">
+          ${styles.map(s => `
+            <div class="style-card ${f.style===s.id?'active':''}" onclick="setStyle('${s.id}')">
+              <div class="style-emoji">${s.e}</div>
+              <div class="style-label">${s.l}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Settings Row -->
+      <div class="settings-row">
+        <div>
+          <div class="form-label">Duration</div>
+          <select class="inp" id="dur-sel" onchange="state.createForm.duration=parseInt(this.value)">
+            ${[15,30,60,120].map(d => `<option value="${d}" ${f.duration===d?'selected':''}>${d<60?d+' seconds':d/60+' minute'+(d>60?'s':'')}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <div class="form-label">Quality</div>
+          <select class="inp" id="qual-sel" onchange="state.createForm.quality=this.value">
+            <option value="720p" ${f.quality==='720p'?'selected':''}>720p (Free)</option>
+            <option value="1080p" ${f.quality==='1080p'?'selected':''} ${isFreePlan?'disabled':''}>1080p ${isFreePlan?'🔒':''}</option>
+            <option value="4k" ${f.quality==='4k'?'selected':''} ${['free','starter'].includes(state.plan)?'disabled':''}>4K ${['free','starter'].includes(state.plan)?'🔒':''}</option>
+          </select>
+        </div>
+        <div>
+          <div class="form-label">Camera Motion</div>
+          <select class="inp" onchange="state.createForm.camera=this.value">
+            ${['Auto','Pan','Zoom In','Zoom Out','Dolly','Drone Shot'].map(c => `<option ${f.camera===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <!-- Generate Button -->
+      <button class="btn btn-primary" style="width:100%;padding:15px;font-size:15px;justify-content:center;font-size:15px" onclick="startGenerate()">
+        ${f.mode==='one_click' ? '🚀 Generate Full Video Automatically' : '✨ Generate Video'}
+      </button>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <!-- Voice -->
+      <div class="card" style="padding:16px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:13px;display:flex;align-items:center;gap:7px">🎙 AI Voice</div>
+        <div class="voice-list">
+          ${voices.map(v => `
+            <div class="voice-item ${f.voice===v.id?'active':''}" onclick="setVoice('${v.id}')">
+              <span class="voice-flag">${v.flag}</span>
+              <div class="voice-info">
+                <div class="voice-name">${v.name}</div>
+                <div class="voice-sub">${v.sub}</div>
+              </div>
+              ${f.voice===v.id ? '<span style="color:var(--p);font-size:16px">✓</span>' : ''}
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top:13px">
+          <div class="form-label">Background Music</div>
+          <select class="inp" onchange="state.createForm.music=this.value">
+            ${['Epic Orchestral','Soft Piano','Kids Playful','Adventure Beat','Emotional Strings','No Music'].map(m =>
+              `<option ${f.music===m?'selected':''}>${m}</option>`
+            ).join('')}
+          </select>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div class="card" style="padding:16px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:13px">⚙️ Options</div>
+        <div class="toggle-wrap" style="margin-bottom:12px">
+          <span style="font-size:13px;color:var(--muted)">Auto Subtitles</span>
+          <button class="toggle ${f.subtitles?'on':''}" id="tog-subs" onclick="toggleSubs()"></button>
+        </div>
+        <div class="toggle-wrap" style="margin-bottom:12px">
+          <span style="font-size:13px;color:var(--muted)">YouTube Metadata</span>
+          <button class="toggle ${f.ytMeta?'on':''}" id="tog-yt" onclick="toggleYtMeta()"></button>
+        </div>
+        ${isFreePlan ? `
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px;color:var(--dim)">Remove Watermark</span>
+            <span class="badge" style="background:rgba(245,158,11,.15);color:var(--gold)">Pro</span>
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Limit warning -->
+      ${isFreePlan ? `
+        <div style="background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:var(--r);padding:14px">
+          <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:5px;display:flex;align-items:center;gap:6px">
+            ⚠ Free Plan
+          </div>
+          <div style="font-size:11px;color:var(--muted)">
+            ${Math.max(0, Math.round(state.minutesLimit - state.minutesUsed))} min remaining this month
+          </div>
+          <button class="btn btn-hot" style="width:100%;margin-top:10px;padding:7px;font-size:12px;justify-content:center" onclick="openUpgrade()">
+            Upgrade for Unlimited
+          </button>
+        </div>
+      ` : ''}
+    </div>
+  </div>`;
+}
+
+function getPlaceholder(mode) {
+  const p = {
+    text_to_video: 'A brave lion cub who protects jungle friends from a storm — cinematic, emotional, kid-friendly…',
+    image_to_video: 'Describe how you want the image animated — motion, mood, effects…',
+    script_to_video: 'Scene 1: Sun rises over the savanna…\nScene 2: A lion cub wakes up and yawns…',
+    one_click: 'Type any topic — AI creates the full video automatically! E.g: Brave lion in the jungle'
+  };
+  return p[mode] || p.text_to_video;
+}
+
+function setMode(m) {
+  state.createForm.mode = m;
+  renderPage('create');
+}
+function setStyle(s) {
+  state.createForm.style = s;
+  document.querySelectorAll('.style-card').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+function setVoice(v) {
+  state.createForm.voice = v;
+  document.querySelectorAll('.voice-item').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+function toggleSubs() {
+  state.createForm.subtitles = !state.createForm.subtitles;
+  document.getElementById('tog-subs').classList.toggle('on', state.createForm.subtitles);
+}
+function toggleYtMeta() {
+  state.createForm.ytMeta = !state.createForm.ytMeta;
+  document.getElementById('tog-yt').classList.toggle('on', state.createForm.ytMeta);
+}
+
+async function enhancePrompt() {
+  const inp = document.getElementById('prompt-inp');
+  if (!inp || !inp.value.trim()) { notify('Enter a prompt first!', 'error'); return; }
+  notify('Enhancing prompt with AI…', 'info');
+  try {
+    const enhanced = await claudeAPI(
+      `You are a professional AI video prompt engineer. Transform the user's basic idea into a rich, cinematic video prompt. Add camera angles, lighting, mood, character details, and atmosphere. Style: ${state.createForm.style}. Keep under 200 words. Return ONLY the enhanced prompt.`,
+      inp.value
+    );
+    inp.value = enhanced;
+    state.createForm.prompt = enhanced;
+    notify('✓ Prompt enhanced!', 'success');
+  } catch(e) {
+    notify('Set your Anthropic API key to use enhancement', 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  GENERATION FLOW
+// ═══════════════════════════════════════════════════════
+const GEN_STEPS = [
+  'Analyzing your prompt…', 'Enhancing with cinematic details…', 'Generating scene breakdown…',
+  'Creating visuals per scene…', 'Generating AI voiceover…', 'Composing background music…',
+  'Assembling timeline…', 'Applying style & effects…', 'Exporting final video…'
+];
+
+async function startGenerate() {
+  const promptEl = document.getElementById('prompt-inp');
+  const prompt = promptEl ? promptEl.value.trim() : state.createForm.prompt;
+  if (!prompt) { notify('Please enter a prompt!', 'error'); return; }
+
+  // Check limits
+  const dur = state.createForm.duration / 60;
+  if (state.minutesLimit > 0 && (state.minutesUsed + dur) > state.minutesLimit) {
+    openUpgrade(); return;
+  }
+
+  state.createForm.prompt = prompt;
+
+  // Show gen screen
+  document.getElementById('gen-screen').style.display = 'flex';
+  renderGenSteps(0);
+
+  try {
+    // Try real backend
+    const res = await api('POST', '/videos/generate', {
+      prompt, mode: state.createForm.mode, style: state.createForm.style,
+      quality: state.createForm.quality, voice_id: state.createForm.voice,
+      duration_seconds: state.createForm.duration, camera_motion: state.createForm.camera,
+      background_music: state.createForm.music, has_subtitles: state.createForm.subtitles,
+      generate_yt_metadata: state.createForm.ytMeta
+    });
+    state.genVideoId = res.id;
+    pollGenStatus();
+  } catch(e) {
+    if (e.status === 402 || e.status === 429) {
+      document.getElementById('gen-screen').style.display = 'none';
+      openUpgrade(); return;
+    }
+    // Demo simulation mode
+    simulateGeneration();
+  }
+}
+
+function renderGenSteps(activeIdx) {
+  const container = document.getElementById('gen-steps-list');
+  if (!container) return;
+  container.innerHTML = GEN_STEPS.map((s, i) => `
+    <div class="step-row ${i < activeIdx ? 'done' : i === activeIdx ? 'active' : 'wait'}">
+      <div class="step-num" style="background:${i < activeIdx ? 'rgba(6,182,212,.15)' : i === activeIdx ? 'rgba(79,70,229,.15)' : 'var(--border)'}">
+        ${i < activeIdx ? '<span class="step-done-icon">✓</span>' : `<span style="font-size:9px;color:var(--muted)">${i+1}</span>`}
+      </div>
+      <span class="step-text" style="color:${i < activeIdx ? 'var(--cyan)' : i === activeIdx ? 'var(--text)' : 'var(--dim)'}">${s}</span>
+    </div>
+  `).join('');
+}
+
+function updateGenUI(prog, stepIdx) {
+  const bar = document.getElementById('gen-prog-bar');
+  const txt = document.getElementById('gen-prog-text');
+  const stepTxt = document.getElementById('gen-step-text');
+  if (bar) bar.style.width = prog + '%';
+  if (txt) txt.textContent = Math.round(prog) + '%';
+  if (stepTxt) stepTxt.textContent = GEN_STEPS[Math.min(stepIdx, GEN_STEPS.length-1)];
+  renderGenSteps(stepIdx);
+}
+
+function pollGenStatus() {
+  let polls = 0;
+  state.genPolling = setInterval(async () => {
+    try {
+      const s = await api('GET', `/videos/status/${state.genVideoId}`);
+      const stepIdx = Math.floor((s.progress / 100) * GEN_STEPS.length);
+      updateGenUI(s.progress, stepIdx);
+
+      if (s.status === 'completed') {
+        clearInterval(state.genPolling);
+        state.minutesUsed += state.createForm.duration / 60;
+        updateSidebar();
+        setTimeout(() => showDone(), 800);
+      } else if (s.status === 'failed') {
+        clearInterval(state.genPolling);
+        document.getElementById('gen-screen').style.display = 'none';
+        notify('Generation failed: ' + (s.error_message || 'Unknown error'), 'error');
+      }
+    } catch { polls++; if (polls > 20) clearInterval(state.genPolling); }
+  }, 2500);
+}
+
+function simulateGeneration() {
+  // Realistic simulation when no backend
+  let prog = 0;
+  const iv = setInterval(() => {
+    prog += Math.random() * 3.5 + 1.5;
+    const stepIdx = Math.floor((prog / 100) * GEN_STEPS.length);
+    updateGenUI(Math.min(prog, 99), stepIdx);
+    if (prog >= 100) {
+      clearInterval(iv);
+      updateGenUI(100, GEN_STEPS.length - 1);
+      state.minutesUsed = Math.min(state.minutesLimit, state.minutesUsed + (state.createForm.duration / 60));
+      state.videos.unshift({
+        id: 'demo_' + Date.now(), title: state.createForm.prompt.substring(0, 50),
+        style: state.createForm.style, status: 'completed',
+        duration_seconds: state.createForm.duration, created_at: new Date().toISOString()
+      });
+      updateSidebar();
+      setTimeout(() => showDone(), 700);
+    }
+  }, 380);
+}
+
+function cancelGeneration() {
+  if (state.genPolling) clearInterval(state.genPolling);
+  document.getElementById('gen-screen').style.display = 'none';
+  navTo('create');
+}
+
+function showDone() {
+  document.getElementById('gen-screen').style.display = 'none';
+  document.getElementById('done-screen').style.display = 'flex';
+}
+function hideDone() {
+  document.getElementById('done-screen').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════
+//  VIDEOS PAGE
+// ═══════════════════════════════════════════════════════
+function renderVideos(c) {
+  c.innerHTML = `
+  <div class="fade-up">
+    <div class="section-header" style="margin-bottom:22px">
+      <div id="videos-count" style="color:var(--muted);font-size:14px">Loading…</div>
+    </div>
+    <div id="videos-grid-full">
+      <div class="empty-state"><div class="empty-emoji">⏳</div>Loading videos…</div>
+    </div>
+  </div>`;
+  loadAllVideos(c);
+}
+
+async function loadAllVideos(c) {
+  let videos = [];
+  try {
+    const d = await api('GET', '/videos/?per_page=50');
+    videos = d.videos || [];
+  } catch {
+    videos = state.videos;
+  }
+  state.videos = videos;
+  document.getElementById('videos-count').textContent = videos.length + ' video' + (videos.length!==1?'s':'');
+
+  if (!videos.length) {
+    document.getElementById('videos-grid-full').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-emoji">🎬</div>
+        <div style="font-size:17px;font-weight:600;margin-bottom:8px">No videos yet</div>
+        <div style="margin-bottom:20px">Create your first AI video!</div>
+        <button class="btn btn-primary" onclick="navTo('create')">✨ Create Video</button>
+      </div>`;
+    return;
+  }
+
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:16px';
+  grid.innerHTML = videos.map(v => videoCardHTML(v, true)).join('');
+  document.getElementById('videos-grid-full').innerHTML = '';
+  document.getElementById('videos-grid-full').appendChild(grid);
+}
+
+const styleEmoji = { cinematic:'🎬',pixar:'🎨',anime:'⛩️',cartoon:'🎭',realistic:'📷',fantasy:'✨' };
+const styleColors = { cinematic:'var(--p)',pixar:'var(--cyan)',anime:'var(--hot)',cartoon:'var(--gold)',realistic:'var(--green)',fantasy:'#a78bfa' };
+const statusColor = { completed:'var(--green)',processing:'var(--gold)',queued:'var(--cyan)',failed:'var(--hot)' };
+
+function videoCardHTML(v, showActions=false) {
+  const clr = styleColors[v.style] || 'var(--p)';
+  const emo = styleEmoji[v.style] || '🎬';
+  const dur = v.duration_seconds ? Math.round(v.duration_seconds)+'s' : '—';
+  const sc = statusColor[v.status] || 'var(--muted)';
+  return `
+  <div class="video-card" data-id="${v.id}">
+    <div class="video-thumb" style="background:linear-gradient(135deg,${clr}18,var(--bg2))">
+      <span>${emo}</span>
+      <div style="position:absolute;bottom:7px;right:8px;background:rgba(0,0,0,.7);border-radius:4px;padding:2px 7px;font-size:10px;color:var(--text)">${dur}</div>
+    </div>
+    <div class="video-info">
+      <div class="video-title">${v.title || 'Untitled Video'}</div>
+      <div class="video-meta">
+        <span class="badge" style="background:${clr}18;color:${clr};font-size:9px">${v.style}</span>
+        <span class="status-dot" style="color:${sc}">
+          <span style="width:5px;height:5px;background:${sc};border-radius:50%;display:inline-block"></span>
+          ${v.status}
+        </span>
+      </div>
+      ${v.status==='processing'?`<div class="prog-track" style="margin-top:6px"><div class="prog-fill" style="width:${v.progress||0}%"></div></div>`:''}
+      ${showActions ? `
+        <div class="video-actions">
+          ${v.video_url ? `<button class="btn-play-sm" onclick="window.open('${v.video_url}','_blank')">▶ Play</button>` : '<button class="btn-play-sm" style="opacity:.4;cursor:default">▶ Play</button>'}
+          <button class="btn-del-sm" onclick="deleteVideo('${v.id}',this)">🗑 Delete</button>
+        </div>
+      ` : ''}
+    </div>
+  </div>`;
+}
+
+function renderVideoGrid(container, videos, mini=false) {
+  if (!container) return;
+  if (!videos || !videos.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:30px 10px"><div class="empty-emoji" style="font-size:36px">🎬</div><div>No videos yet. <a href="#" onclick="navTo('create')" style="color:var(--pLt)">Create your first!</a></div></div>`;
+    return;
+  }
+  const grid = document.createElement('div');
+  grid.className = 'video-grid';
+  grid.innerHTML = videos.map(v => videoCardHTML(v, !mini)).join('');
+  container.innerHTML = '';
+  container.appendChild(grid);
+}
+
+async function deleteVideo(id, btn) {
+  if (!confirm('Delete this video?')) return;
+  btn.textContent = '…'; btn.disabled = true;
+  try {
+    await api('DELETE', '/videos/'+id);
+    state.videos = state.videos.filter(v => v.id !== id);
+    btn.closest('.video-card').style.opacity = '0';
+    btn.closest('.video-card').style.transition = '.3s';
+    setTimeout(() => { btn.closest('.video-card').remove(); }, 300);
+    notify('Video deleted', 'success');
+  } catch {
+    state.videos = state.videos.filter(v => v.id !== id);
+    btn.closest('.video-card').remove();
+    notify('Video removed (demo mode)', 'success');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  YOUTUBE PAGE
+// ═══════════════════════════════════════════════════════
+function renderYoutube(c) {
+  c.innerHTML = `
+  <div class="fade-up">
+    <div class="yt-header">
+      <div style="font-size:44px">📺</div>
+      <div>
+        <div class="display" style="font-size:20px;font-weight:700;margin-bottom:6px">YouTube Automation Mode</div>
+        <div style="color:var(--muted);font-size:14px">AI generates title, description, tags, hook & full script outline</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:22px;margin-bottom:20px">
+      <div style="font-size:13px;font-weight:600;margin-bottom:12px">🎯 Enter Your Video Topic</div>
+      <div style="display:flex;gap:10px;margin-bottom:12px">
+        <input class="inp" id="yt-topic" style="flex:1" placeholder="E.g: Story of a brave little lion in the jungle…" onkeydown="if(event.key==='Enter')generateYT()"/>
+        <select class="inp" id="yt-lang" style="width:140px">
+          <option value="english">🇺🇸 English</option>
+          <option value="hindi">🇮🇳 Hindi</option>
+        </select>
+        <button class="btn btn-primary" onclick="generateYT()" id="yt-gen-btn">✨ Generate</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px">
+        ${['Brave lion story','ABC for kids','Ocean adventure','Space journey','Magic forest','Rhyme time'].map(t =>
+          `<button onclick="document.getElementById('yt-topic').value='${t}'" style="padding:3px 11px;background:var(--bg);border:1px solid var(--border);border-radius:20px;font-size:11px;color:var(--muted);cursor:pointer;font-family:inherit;transition:.2s" onmouseover="this.style.borderColor='var(--p)'" onmouseout="this.style.borderColor='var(--border)'">💡 ${t}</button>`
+        ).join('')}
+      </div>
+    </div>
+
+    <div id="yt-loading" style="display:none;text-align:center;padding:50px">
+      <div style="width:44px;height:44px;border:2px solid var(--border);border-top-color:var(--p);border-radius:50%;margin:0 auto 16px;animation:spin .8s linear infinite"></div>
+      <div style="color:var(--muted)">AI is crafting your YouTube package…</div>
+    </div>
+
+    <div id="yt-result" style="display:none"></div>
+  </div>`;
+}
+
+async function generateYT() {
+  const topic = document.getElementById('yt-topic').value.trim();
+  const lang  = document.getElementById('yt-lang').value;
+  if (!topic) { notify('Enter a topic first!', 'error'); return; }
+
+  const btn = document.getElementById('yt-gen-btn');
+  btn.disabled = true; btn.textContent = '⏳';
+  document.getElementById('yt-loading').style.display = 'block';
+  document.getElementById('yt-result').style.display = 'none';
+
+  try {
+    // Try backend first
+    let data;
+    try {
+      data = await api('POST', '/youtube/generate-metadata', { topic, language: lang });
+    } catch {
+      // Fall back to direct Claude API
+      const text = await claudeAPI(
+        `You are a YouTube SEO expert. Generate metadata for a video. ${lang==='hindi'?'Respond primarily in Hindi for the description and tags if the topic is Hindi-oriented.':''}\nReturn ONLY valid JSON (no markdown): {"title":"...","description":"...","tags":["tag1","tag2"],"hook":"...","thumbnail_idea":"...","script_outline":["Scene 1:...","Scene 2:...","Scene 3:...","Scene 4:...","Scene 5:..."]}`,
+        `Video topic: ${topic}`, 1200
+      );
+      data = JSON.parse(text.replace(/```json|```/g,'').trim());
+    }
+    renderYTResult(data, topic);
+  } catch(e) {
+    notify(e.message.includes('API key') ? 'Add your Anthropic API key in Dashboard to use this feature' : e.message, 'error');
+  }
+  btn.disabled = false; btn.textContent = '✨ Generate';
+  document.getElementById('yt-loading').style.display = 'none';
+}
+
+function renderYTResult(d, topic) {
+  const el = document.getElementById('yt-result');
+  el.style.display = 'block';
+  el.innerHTML = `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px">
+    <!-- Title -->
+    <div class="result-card card" style="grid-column:1/-1">
+      <div class="result-label" style="color:var(--p)">📌 Optimized Title</div>
+      <div class="display" style="font-size:20px;font-weight:700">${d.title}</div>
+    </div>
+
+    <!-- Description -->
+    <div class="result-card card">
+      <div class="result-label" style="color:var(--cyan)">📝 Description</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.7;white-space:pre-wrap;max-height:180px;overflow-y:auto">${d.description}</div>
+    </div>
+
+    <!-- Tags + Hook -->
+    <div class="result-card card">
+      <div class="result-label" style="color:var(--gold)">🏷️ Tags</div>
+      <div class="tag-wrap">
+        ${(d.tags||[]).map(t => `<span class="tag">#${t}</span>`).join('')}
+      </div>
+      <div style="background:var(--bg);border-radius:9px;padding:12px;margin-top:6px">
+        <div style="font-size:10px;font-weight:700;color:var(--hot);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">🎣 Hook (First 15s)</div>
+        <div style="font-size:13px;color:var(--muted);font-style:italic">"${d.hook}"</div>
+      </div>
+      <div style="background:var(--bg);border-radius:9px;padding:12px;margin-top:8px">
+        <div style="font-size:10px;font-weight:700;color:var(--green);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">🖼 Thumbnail Idea</div>
+        <div style="font-size:12px;color:var(--muted)">${d.thumbnail_idea||'High-contrast thumbnail with bold title text'}</div>
+      </div>
+    </div>
+
+    <!-- Script -->
+    <div class="result-card card" style="grid-column:1/-1">
+      <div class="result-label" style="color:var(--hot)">🎞️ Script Outline</div>
+      <div class="scene-outline">
+        ${(d.script_outline||[]).map((s,i) => `
+          <div class="scene-box">
+            <div class="scene-num">Scene ${i+1}</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.5">${s.replace(/^Scene \d+:?\s*/i,'')}</div>
+          </div>
+        `).join('')}
+      </div>
+      <button class="btn btn-primary" onclick="state.createForm.prompt='${topic.replace(/'/g,"\\'")}';navTo('create')" style="gap:8px">
+        🎬 Create This Video Now
+      </button>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  PRICING PAGE
+// ═══════════════════════════════════════════════════════
+function renderPricing(c) {
+  const plans = [
+    { id:'free',    name:'Free',    price:'₹0',      icon:'⚡', color:'var(--muted)',
+      features:['30 min video/month','3 videos/day','720p quality','Watermark on videos','Basic styles','Hindi & English voices'] },
+    { id:'starter', name:'Starter', price:'₹499',    icon:'🚀', color:'var(--green)',
+      features:['120 min/month','50 videos/day','1080p quality','No watermark','All styles','Priority rendering'] },
+    { id:'pro',     name:'Pro',     price:'₹1,499',  icon:'💎', color:'var(--cyan)', popular:true,
+      features:['Unlimited videos','4K export','Premium voices','Advanced styles','YouTube automation','Character consistency'] },
+    { id:'creator', name:'Creator', price:'₹2,999',  icon:'👑', color:'var(--gold)',
+      features:['Everything in Pro','Bulk generation','API access','Team collaboration','Auto YouTube upload','Priority support'] },
+  ];
+
+  c.innerHTML = `
+  <div class="fade-up">
+    <div style="text-align:center;margin-bottom:36px">
+      <div class="display" style="font-size:30px;font-weight:700;margin-bottom:10px">
+        Choose Your <span class="grad">Creator Plan</span>
+      </div>
+      <div style="color:var(--muted);font-size:15px">Start free. Scale when you're ready.</div>
+    </div>
+    <div class="pricing-grid">
+      ${plans.map(p => `
+        <div class="card pricing-card ${p.popular?'popular':''}">
+          ${p.popular ? '<div class="popular-tag">MOST POPULAR</div>' : ''}
+          <div class="plan-icon">${p.icon}</div>
+          <div class="plan-name">${p.name}</div>
+          <div class="plan-price">
+            <span class="amount" style="color:${p.color}">${p.price}</span>
+            <span class="period">/month</span>
+          </div>
+          <ul class="plan-features">
+            ${p.features.map(f => `
+              <li>
+                <span class="check-icon" style="color:${p.color}">✓</span>
+                <span>${f}</span>
+              </li>
+            `).join('')}
+          </ul>
+          <button class="btn" style="width:100%;margin-top:20px;justify-content:center;padding:12px;font-size:14px;
+            background:${state.plan===p.id?'var(--border)':'linear-gradient(135deg,'+p.color+','+p.color+'bb)'};
+            color:${state.plan===p.id?'var(--muted)':'#000'};
+            cursor:${state.plan===p.id?'default':'pointer'}"
+            onclick="${p.id==='free'||state.plan===p.id?'void(0)':'openUpgrade()'}"
+            ${state.plan===p.id?'disabled':''}>
+            ${state.plan===p.id ? '✓ Current Plan' : p.id==='free' ? 'Free Forever' : 'Get '+p.name}
+          </button>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  AI CHAT PANEL
+// ═══════════════════════════════════════════════════════
+const CHAT_SYSTEM = `You are an enthusiastic AI video creation assistant for CineAI. 
+Help users brainstorm video ideas, improve prompts, suggest styles and scene breakdowns. 
+Be concise and friendly. Use emojis occasionally. 
+When a user gives a topic, suggest: style (Pixar/Anime/Cinematic/Cartoon/Realistic/Fantasy), mood, and 3-4 scene ideas.
+Focus on kids content, YouTube automation, and creative storytelling videos.`;
+
+function openChat() {
+  const panel = document.getElementById('chat-panel');
+  panel.style.display = 'flex';
+  if (state.chatHistory.length === 0) {
+    addChatMsg('ai', "Hey! I'm your CineAI assistant 🎬 Tell me what video you want to create and I'll help you craft the perfect concept!");
+  }
+}
+
+function closeChat() {
+  document.getElementById('chat-panel').style.display = 'none';
+}
+
+function addChatMsg(role, text) {
+  state.chatHistory.push({ role: role==='ai'?'assistant':'user', content: text });
+  const msgs = document.getElementById('chat-msgs');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  div.innerHTML = `
+    ${role==='ai' ? '<div class="chat-bot-icon" style="width:30px;height:30px;font-size:14px;flex-shrink:0">🤖</div>' : ''}
+    <div class="chat-bubble ${role}">${text}</div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chat-msgs');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ai'; div.id = 'typing-indicator';
+  div.innerHTML = `<div class="chat-bot-icon" style="width:30px;height:30px;font-size:14px;flex-shrink:0">🤖</div>
+    <div class="chat-bubble ai"><div class="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function hideTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+async function sendChat() {
+  const inp = document.getElementById('chat-inp');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  addChatMsg('user', msg);
+  showTyping();
+  try {
+    const msgs = state.chatHistory.slice(-10);
+    const reply = await claudeAPIConv(CHAT_SYSTEM, msgs);
+    hideTyping();
+    addChatMsg('ai', reply);
+  } catch(e) {
+    hideTyping();
+    addChatMsg('ai', e.message.includes('API key') || e.message.includes('No API key')
+      ? '🔑 Please add your Anthropic API key in the Dashboard to enable AI chat!'
+      : 'I\'m having trouble connecting. Try describing your video idea — style, mood, audience, and length!');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  UPGRADE MODAL
+// ═══════════════════════════════════════════════════════
+function openUpgrade() { document.getElementById('upgrade-modal').style.display = 'flex'; }
+function closeUpgrade() { document.getElementById('upgrade-modal').style.display = 'none'; }
+
+function selectUpgradePlan(plan) {
+  state.selectedUpgradePlan = plan;
+  ['starter','pro','creator'].forEach(p => {
+    document.getElementById('upg-'+p).classList.toggle('active', p===plan);
+  });
+}
+
+async function processPayment() {
+  const plan = state.selectedUpgradePlan;
+  try {
+    const order = await api('POST', '/subscriptions/create-order', { plan });
+    // Load Razorpay
+    if (!window.Razorpay) {
+      await new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    }
+    new window.Razorpay({
+      key: order.razorpay_key, amount: order.amount, currency: order.currency,
+      name: 'CineAI', description: `${plan} plan`,
+      order_id: order.order_id,
+      handler: async (resp) => {
+        await api('POST', '/subscriptions/verify-payment', {
+          razorpay_order_id: resp.razorpay_order_id,
+          razorpay_payment_id: resp.razorpay_payment_id,
+          razorpay_signature: resp.razorpay_signature,
+          plan
+        });
+        state.plan = plan;
+        const limits = { starter: 120, pro: -1, creator: -1 };
+        state.minutesLimit = limits[plan] || 30;
+        updateSidebar();
+        closeUpgrade();
+        notify(`🎉 Upgraded to ${plan} plan!`, 'success');
+      },
+      theme: { color: '#4f46e5' }
+    }).open();
+  } catch(e) {
+    // Demo: simulate upgrade
+    notify(`Demo: Would open Razorpay payment for ${plan} plan (₹${plan==='starter'?499:plan==='pro'?1499:2999}/mo)`, 'info', 5000);
+    closeUpgrade();
+  }
+}
+</script>
+</body>
+</html>
